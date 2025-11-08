@@ -1,0 +1,294 @@
+# Oceanographic Study Token (OST)
+
+A Clarity smart contract implementing a fungible token (SIP-010) for funding and tracking oceanographic research on the Stacks blockchain.
+
+## Overview
+
+The Oceanographic Study Token (OST) enables a decentralized funding mechanism for oceanographic research projects. Researchers can create studies, request funding, and contributors can fund studies using OST tokens. The contract includes access control for authorized researchers and tracking mechanisms for study progress.
+
+## Features
+
+- **SIP-010 Compliant**: Fully implements the SIP-010 fungible token standard
+- **Research Study Management**: Create, fund, and complete oceanographic studies
+- **Researcher Authorization**: Contract owner can authorize/revoke researchers
+- **Funding Tracking**: Track contributions per study and per contributor
+- **Progress Monitoring**: Check funding progress and completion status
+- **Token Operations**: Mint, burn, and transfer tokens with proper validation
+
+## Token Details
+
+- **Token Name**: Oceanographic Study Token
+- **Symbol**: OST
+- **Decimals**: 6
+- **Initial Supply**: 1,000,000,000,000 (minted to contract owner)
+
+## Contract Functions
+### SIP-010 Standard Functions
+
+#### `get-name`
+Returns the token name.
+
+**Returns**: `(response (string-ascii 32) uint)`
+
+#### `get-symbol`
+Returns the token symbol.
+
+**Returns**: `(response (string-ascii 10) uint)`
+
+#### `get-decimals`
+Returns the number of decimals.
+
+**Returns**: `(response uint uint)`
+
+#### `get-balance (account principal)`
+Returns the token balance of an account.
+
+**Parameters**:
+- `account`: Principal address to check
+
+**Returns**: `(response uint uint)`
+
+#### `get-total-supply`
+Returns the total token supply.
+
+**Returns**: `(response uint uint)`
+
+#### `get-token-uri`
+Returns the token URI (optional).
+
+**Returns**: `(response (optional (string-utf8 256)) uint)`
+
+#### `transfer (amount uint) (sender principal) (recipient principal) (memo (optional (buff 34)))`
+Transfers tokens from sender to recipient.
+
+**Parameters**:
+- `amount`: Number of tokens to transfer
+- `sender`: Source principal
+- `recipient`: Destination principal
+- `memo`: Optional memo (max 34 bytes)
+
+**Returns**: `(response bool uint)`
+
+**Errors**:
+- `err-invalid-principal`: Invalid sender or recipient
+- `err-not-token-owner`: Caller is not authorized
+- `err-invalid-amount`: Amount is zero or invalid
+
+### Token Management Functions
+#### `mint (amount uint) (recipient principal)`
+Mints new tokens to a recipient. Only callable by contract owner.
+
+**Parameters**:
+- `amount`: Number of tokens to mint
+- `recipient`: Recipient principal
+
+**Returns**: `(response bool uint)`
+
+**Errors**:
+- `err-owner-only`: Caller is not contract owner
+- `err-invalid-principal`: Invalid recipient
+- `err-invalid-amount`: Invalid amount
+
+#### `burn (amount uint) (owner principal)`
+Burns tokens from an owner's balance.
+
+**Parameters**:
+- `amount`: Number of tokens to burn
+- `owner`: Token owner principal
+
+**Returns**: `(response bool uint)`
+
+**Errors**:
+- `err-invalid-principal`: Invalid owner
+- `err-not-token-owner`: Caller is not authorized
+- `err-invalid-amount`: Invalid amount
+
+### Researcher Management
+
+#### `authorize-researcher (researcher principal)`
+Authorizes a researcher to create studies. Only callable by contract owner.
+
+**Parameters**:
+- `researcher`: Principal to authorize
+
+**Returns**: `(response bool uint)`
+
+**Errors**:
+- `err-owner-only`: Caller is not contract owner
+- `err-invalid-principal`: Invalid researcher address
+
+#### `revoke-researcher (researcher principal)`
+Revokes researcher authorization. Only callable by contract owner.
+
+**Parameters**:
+- `researcher`: Principal to revoke
+
+**Returns**: `(response bool uint)`
+
+**Errors**:
+- `err-owner-only`: Caller is not contract owner
+- `err-invalid-principal`: Invalid researcher address
+
+#### `is-authorized-researcher (researcher principal)`
+Checks if a principal is an authorized researcher.
+
+**Parameters**:
+- `researcher`: Principal to check
+
+**Returns**: `bool`
+
+### Study Management
+
+#### `create-study (title (string-utf8 256)) (description (string-utf8 1024)) (funding-required uint)`
+Creates a new oceanographic study. Only callable by authorized researchers.
+
+**Parameters**:
+- `title`: Study title (max 256 characters)
+- `description`: Study description (max 1024 characters)
+- `funding-required`: Amount of funding needed
+
+**Returns**: `(response uint uint)` - Returns the new study ID
+
+**Errors**:
+- `err-unauthorized`: Caller is not an authorized researcher
+- `err-invalid-amount`: Invalid funding amount or empty title/description
+- `err-study-exists`: Study ID already exists
+
+#### `fund-study (study-id uint) (amount uint)`
+Funds a study by transferring tokens to the researcher.
+
+**Parameters**:
+- `study-id`: ID of the study to fund
+- `amount`: Number of tokens to contribute
+
+**Returns**: `(response bool uint)`
+
+**Errors**:
+- `err-study-not-found`: Study does not exist
+- `err-invalid-study-id`: Invalid study ID
+- `err-study-already-completed`: Study is already completed
+- `err-invalid-amount`: Invalid contribution amount
+
+#### `complete-study (study-id uint)`
+Marks a study as completed. Only callable by the study's researcher.
+
+**Parameters**:
+- `study-id`: ID of the study to complete
+
+**Returns**: `(response bool uint)`
+
+**Errors**:
+- `err-study-not-found`: Study does not exist
+- `err-invalid-study-id`: Invalid study ID
+- `err-unauthorized`: Caller is not the study researcher
+- `err-study-already-completed`: Study is already completed
+
+### Read-Only Functions
+#### `get-study (study-id uint)`
+Retrieves study information.
+
+**Parameters**:
+- `study-id`: Study ID to query
+
+**Returns**: `(response (optional {...}) uint)`
+
+Study object contains:
+- `researcher`: Principal of the researcher
+- `title`: Study title
+- `description`: Study description
+- `funding-required`: Total funding needed
+- `funding-received`: Amount funded so far
+- `completed`: Completion status
+- `created-at`: Block height when created
+
+#### `get-study-contribution (study-id uint) (contributor principal)`
+Gets the contribution amount from a specific contributor to a study.
+
+**Parameters**:
+- `study-id`: Study ID
+- `contributor`: Contributor principal
+
+**Returns**: `(response (optional {amount: uint}) uint)`
+
+#### `get-current-study-nonce`
+Returns the current study nonce (total number of studies created).
+
+**Returns**: `(response uint uint)`
+
+#### `get-contract-owner`
+Returns the contract owner principal.
+
+**Returns**: `(response principal uint)`
+
+#### `get-funding-progress (study-id uint)`
+Calculates the funding progress as a percentage (with 2 decimal places).
+
+**Parameters**:
+- `study-id`: Study ID
+
+**Returns**: `(response uint uint)` - Returns value * 10000 (e.g., 5000 = 50.00%)
+
+**Errors**:
+- `err-study-not-found`: Study does not exist
+
+#### `is-study-fully-funded (study-id uint)`
+Checks if a study has received full funding.
+
+**Parameters**:
+- `study-id`: Study ID
+
+**Returns**: `(response bool uint)`
+
+**Errors**:
+- `err-study-not-found`: Study does not exist
+
+## Error Codes
+| Error Code | Constant | Description |
+|------------|----------|-------------|
+| u100 | `err-owner-only` | Operation restricted to contract owner |
+| u101 | `err-not-token-owner` | Caller is not the token owner |
+| u102 | `err-insufficient-balance` | Insufficient token balance |
+| u103 | `err-invalid-amount` | Invalid amount (zero or negative) |
+| u104 | `err-study-not-found` | Study does not exist |
+| u105 | `err-study-already-completed` | Study is already marked as completed |
+| u106 | `err-unauthorized` | Caller is not authorized |
+| u107 | `err-study-exists` | Study ID already exists |
+| u108 | `err-invalid-principal` | Invalid principal address |
+| u109 | `err-invalid-study-id` | Invalid study ID |
+
+## Usage Example
+### 1. Authorize a Researcher
+```clarity
+(contract-call? .ocean-explorer-token authorize-researcher 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
+```
+
+### 2. Create a Study
+```clarity
+(contract-call? .ocean-explorer-token create-study 
+  u"Deep Sea Coral Mapping" 
+  u"A comprehensive study to map and catalog deep sea coral ecosystems in the Pacific Ocean"
+  u1000000)
+```
+
+### 3. Fund a Study
+```clarity
+(contract-call? .ocean-explorer-token fund-study u1 u500000)
+```
+
+### 4. Check Funding Progress
+```clarity
+(contract-call? .ocean-explorer-token get-funding-progress u1)
+;; Returns u5000 (50.00%)
+```
+
+### 5. Complete a Study
+```clarity
+(contract-call? .ocean-explorer-token complete-study u1)
+```
+
+## Security Features
+- **Input Validation**: All user inputs are validated before processing
+- **Access Control**: Researcher authorization and ownership checks
+- **Principal Validation**: Prevents invalid principal addresses
+- **Study ID Validation**: Ensures study IDs are within valid range
+- **Completion Protection**: Prevents funding or modifying completed studies
